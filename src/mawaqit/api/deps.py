@@ -1,4 +1,4 @@
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 from jose import jwt, JWTError
@@ -50,6 +50,37 @@ async def get_current_admin(
         headers={"WWW-Authenticate": "Bearer"},
     )
     token = credentials.credentials
+    try:
+        payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
+        username: str = payload.get("sub")
+        if username is None:
+            raise credentials_exception
+    except JWTError:
+        raise credentials_exception
+
+    admin = await service.repo.get_by_username(username)
+    if admin is None:
+        raise credentials_exception
+    return admin
+
+
+async def get_current_admin_from_cookie(
+    request: Request,
+    service: AdminService = Depends(get_admin_service)
+) -> Admin:
+    """
+    Validate admin from HttpOnly cookie.
+    Used by middleware and future protected endpoints.
+    """
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+    )
+
+    token = request.cookies.get("mawaqit_admin_token")
+    if not token:
+        raise credentials_exception
+
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
         username: str = payload.get("sub")
