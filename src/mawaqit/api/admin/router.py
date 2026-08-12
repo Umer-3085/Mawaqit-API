@@ -1,14 +1,41 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Form
+from fastapi import APIRouter, Depends, HTTPException, status, Form, Response, Request
 from mawaqit.schemas.admin import AdminLogin, AdminUpdate, Token
 from mawaqit.services.admin import AdminService
 from mawaqit.api.deps import get_admin_service, get_current_admin
 from mawaqit.models.admin import Admin
+from mawaqit.config import settings
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+COOKIE_NAME = "mawaqit_admin_token"
+COOKIE_MAX_AGE = settings.access_token_expire_minutes * 60
+
+
+def set_auth_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        key=COOKIE_NAME,
+        value=token,
+        max_age=COOKIE_MAX_AGE,
+        httponly=True,
+        secure=settings.environment == "production",
+        samesite="lax",
+        path="/",
+    )
+
+
+def clear_auth_cookie(response: Response) -> None:
+    response.delete_cookie(
+        key=COOKIE_NAME,
+        path="/",
+        httponly=True,
+        secure=settings.environment == "production",
+        samesite="lax",
+    )
 
 
 @router.post("/login", response_model=Token)
 async def login(
+    response: Response,
     username: str = Form(...),
     password: str = Form(...),
     service: AdminService = Depends(get_admin_service),
@@ -20,7 +47,15 @@ async def login(
             detail="Invalid credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return {"access_token": service.create_token(admin.username), "token_type": "bearer"}
+    access_token = service.create_token(admin.username)
+    set_auth_cookie(response, access_token)
+    return {"access_token": access_token, "token_type": "bearer"}
+
+
+@router.post("/logout")
+async def logout(response: Response):
+    clear_auth_cookie(response)
+    return {"message": "Logged out successfully"}
 
 
 @router.patch("/me")
