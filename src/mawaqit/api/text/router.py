@@ -1,7 +1,12 @@
-from fastapi import APIRouter, Depends, Query
-from mawaqit.schemas.text import VerseTextResponse, VerseTextList
+from fastapi import APIRouter, Depends, Query, status
+from mawaqit.schemas.text import (
+    VerseTextResponse,
+    VerseTextList,
+    VerseTextUpsert,
+    VerseTextBulkUpsert,
+)
 from mawaqit.services.text import VerseTextService
-from mawaqit.api.deps import get_verse_texts_service
+from mawaqit.api.deps import get_verse_texts_service, get_current_admin
 
 router = APIRouter(prefix="/verse-texts", tags=["Verse Texts"])
 
@@ -79,6 +84,27 @@ async def get_verse_texts_by_lang(
     return VerseTextList(
         items=items, total=total, page=page, page_size=page_size, total_pages=total_pages
     )
+
+
+@router.put("/surah-bulk", response_model=list[VerseTextResponse])
+async def bulk_upsert_verse_texts(
+    data: VerseTextBulkUpsert,
+    service: VerseTextService = Depends(get_verse_texts_service),
+    _=Depends(get_current_admin),
+):
+    return await service.bulk_upsert(data)
+
+
+@router.put("/{surah_number}/{verse_number}/{detail_id}", response_model=VerseTextResponse)
+async def upsert_verse_text(
+    surah_number: int,
+    verse_number: int,
+    detail_id: int,
+    data: VerseTextUpsert,
+    service: VerseTextService = Depends(get_verse_texts_service),
+    _=Depends(get_current_admin),
+):
+    return await service.upsert(surah_number, verse_number, detail_id, data)
 
 
 @router.get("/{surah_number}/{verse_number}/{detail_id}", response_model=VerseTextResponse)

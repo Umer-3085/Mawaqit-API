@@ -4,6 +4,7 @@ from mawaqit.repositories.surah import SurahRepository
 from mawaqit.repositories.verse import VerseRepository
 from mawaqit.repositories.detail import TranslationTafseerDetailRepository
 from mawaqit.models.text import VerseText
+from mawaqit.schemas.text import VerseTextUpsert, VerseTextBulkUpsert
 
 
 class VerseTextService:
@@ -91,3 +92,47 @@ class VerseTextService:
         if not lang or len(lang) != 2:
             raise HTTPException(status_code=400, detail="Language code must be 2 characters")
         return await self.repo.get_by_lang(lang, page, page_size)
+
+    async def _validate_surah_verse_detail(
+        self, surah_number: int, verse_number: int | None, detail_id: int
+    ):
+        if not 1 <= surah_number <= 114:
+            raise HTTPException(status_code=400, detail="Surah number must be between 1 and 114")
+        surah = await self.surah_repo.get_by_number(surah_number)
+        if not surah:
+            raise HTTPException(status_code=404, detail="Surah not found")
+        if verse_number is not None and not 1 <= verse_number <= surah.total_ayat:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Verse number must be between 1 and {surah.total_ayat} for this surah",
+            )
+        detail = await self.detail_repo.get_by_id(detail_id)
+        if not detail:
+            raise HTTPException(status_code=404, detail="Translation/Tafseer detail not found")
+        return surah
+
+    async def upsert(
+        self, surah_number: int, verse_number: int, detail_id: int, data: VerseTextUpsert
+    ) -> VerseText:
+        await self._validate_surah_verse_detail(surah_number, verse_number, detail_id)
+        return await self.repo.upsert(
+            surah_number,
+            verse_number,
+            detail_id,
+            data.verse_translation,
+            data.verse_tafseer,
+        )
+
+    async def bulk_upsert(self, data: VerseTextBulkUpsert) -> list[VerseText]:
+        surah = await self._validate_surah_verse_detail(data.surah_number, None, data.detail_id)
+        for item in data.items:
+            if not 1 <= item.verse_number <= surah.total_ayat:
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        f"Verse number {item.verse_number} must be between 1 and "
+                        f"{surah.total_ayat} for this surah"
+                    ),
+                )
+        items = [item.model_dump() for item in data.items]
+        return await self.repo.bulk_upsert(data.surah_number, data.detail_id, items)
