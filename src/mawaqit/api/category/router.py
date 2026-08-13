@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, status
 from mawaqit.schemas.category import CategoryCreate, CategoryUpdate, CategoryResponse, CategoryList
 from mawaqit.services.category import CategoryService
-from mawaqit.api.deps import get_category_service, get_current_admin
+from mawaqit.api.deps import get_category_service, get_current_admin_any
 
 router = APIRouter(prefix="/categories", tags=["Categories"])
 
@@ -26,7 +26,7 @@ async def get_category(category_id: int, service: CategoryService = Depends(get_
 async def create_category(
     data: CategoryCreate,
     service: CategoryService = Depends(get_category_service),
-    _=Depends(get_current_admin),
+    _=Depends(get_current_admin_any),
 ):
     return await service.create(data.title, data.description)
 
@@ -36,7 +36,7 @@ async def update_category(
     category_id: int,
     data: CategoryUpdate,
     service: CategoryService = Depends(get_category_service),
-    _=Depends(get_current_admin),
+    _=Depends(get_current_admin_any),
 ):
     return await service.update(category_id, data.title, data.description)
 
@@ -45,6 +45,6 @@ async def update_category(
 async def delete_category(
     category_id: int,
     service: CategoryService = Depends(get_category_service),
-    _=Depends(get_current_admin),
+    _=Depends(get_current_admin_any),
 ):
     await service.delete(category_id)
