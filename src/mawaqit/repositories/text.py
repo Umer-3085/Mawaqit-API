@@ -86,6 +86,49 @@ class VerseTextRepository:
         )
         return list(result.scalars().all())
 
+    async def upsert(
+        self,
+        surah_number: int,
+        verse_number: int,
+        detail_id: int,
+        verse_translation: str | None = None,
+        verse_tafseer: str | None = None,
+    ) -> VerseText:
+        verse_text = await self.get_by_composite_key(surah_number, verse_number, detail_id)
+        if verse_text is None:
+            verse_text = VerseText(
+                surah_number=surah_number,
+                verse_number=verse_number,
+                detail_id=detail_id,
+                verse_translation=verse_translation or "",
+                verse_tafseer=verse_tafseer or "",
+            )
+            self.db.add(verse_text)
+        else:
+            verse_text.verse_translation = verse_translation or ""
+            verse_text.verse_tafseer = verse_tafseer or ""
+        await self.db.commit()
+        await self.db.refresh(verse_text)
+        return verse_text
+
+    async def bulk_upsert(
+        self,
+        surah_number: int,
+        detail_id: int,
+        items: list[dict],
+    ) -> list[VerseText]:
+        created: list[VerseText] = []
+        for item in items:
+            verse_text = await self.upsert(
+                surah_number,
+                item["verse_number"],
+                detail_id,
+                item.get("verse_translation"),
+                item.get("verse_tafseer"),
+            )
+            created.append(verse_text)
+        return created
+
     async def get_by_detail(
         self, detail_id: int, page: int = 1, page_size: int = 20
     ) -> tuple[list[VerseText], int]:
