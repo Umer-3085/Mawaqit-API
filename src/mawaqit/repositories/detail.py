@@ -1,6 +1,7 @@
 from sqlalchemy import select, func, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from mawaqit.models.detail import TranslationTafseerDetail
+from mawaqit.models.text import VerseText
 
 
 class TranslationTafseerDetailRepository:
@@ -9,6 +10,61 @@ class TranslationTafseerDetailRepository:
 
     async def get_by_id(self, id: int) -> TranslationTafseerDetail | None:
         return await self.db.get(TranslationTafseerDetail, id)
+
+    async def get_by_title(self, title: str) -> TranslationTafseerDetail | None:
+        result = await self.db.execute(
+            select(TranslationTafseerDetail).where(TranslationTafseerDetail.title == title)
+        )
+        return result.scalar_one_or_none()
+
+    async def create(
+        self,
+        title: str,
+        lang: str,
+        author: str,
+        direction: str | None = None,
+        description: str | None = None,
+    ) -> TranslationTafseerDetail:
+        detail = TranslationTafseerDetail(
+            title=title, lang=lang, author=author, direction=direction, description=description
+        )
+        self.db.add(detail)
+        await self.db.commit()
+        await self.db.refresh(detail)
+        return detail
+
+    async def update(
+        self,
+        detail: TranslationTafseerDetail,
+        title: str | None = None,
+        lang: str | None = None,
+        author: str | None = None,
+        direction: str | None = None,
+        description: str | None = None,
+    ) -> TranslationTafseerDetail:
+        if title is not None:
+            detail.title = title
+        if lang is not None:
+            detail.lang = lang
+        if author is not None:
+            detail.author = author
+        if direction is not None:
+            detail.direction = direction
+        if description is not None:
+            detail.description = description
+        await self.db.commit()
+        await self.db.refresh(detail)
+        return detail
+
+    async def delete(self, detail: TranslationTafseerDetail) -> None:
+        await self.db.delete(detail)
+        await self.db.commit()
+
+    async def has_verse_texts(self, detail_id: int) -> bool:
+        result = await self.db.execute(
+            select(VerseText.detail_id).where(VerseText.detail_id == detail_id).limit(1)
+        )
+        return result.scalar_one_or_none() is not None
 
     async def get_all(
         self,

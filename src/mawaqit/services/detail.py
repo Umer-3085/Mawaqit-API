@@ -58,3 +58,51 @@ class TranslationTafseerDetailService:
             raise HTTPException(status_code=400, detail="Author name required")
         items, _ = await self.repo.get_by_author(author.strip(), page, page_size)
         return items
+
+    async def create(
+        self, title: str, lang: str, author: str, direction: str | None, description: str | None
+    ) -> TranslationTafseerDetail:
+        if not title or not title.strip():
+            raise HTTPException(status_code=400, detail="Title is required")
+        if not lang or len(lang) != 2:
+            raise HTTPException(status_code=400, detail="Language code must be 2 characters")
+        if not author or not author.strip():
+            raise HTTPException(status_code=400, detail="Author name is required")
+        if direction and direction not in ("ltr", "rtl"):
+            raise HTTPException(status_code=400, detail="Direction must be 'ltr' or 'rtl'")
+        existing = await self.repo.get_by_title(title.strip())
+        if existing:
+            raise HTTPException(status_code=400, detail="Edition title already exists")
+        return await self.repo.create(title.strip(), lang, author.strip(), direction, description)
+
+    async def update(
+        self,
+        detail_id: int,
+        title: str | None,
+        lang: str | None,
+        author: str | None,
+        direction: str | None,
+        description: str | None,
+    ) -> TranslationTafseerDetail:
+        detail = await self.get_by_id(detail_id)
+        if title is not None:
+            if not title.strip():
+                raise HTTPException(status_code=400, detail="Title cannot be empty")
+            existing = await self.repo.get_by_title(title.strip())
+            if existing and existing.id != detail_id:
+                raise HTTPException(status_code=400, detail="Edition title already exists")
+        if lang is not None and len(lang) != 2:
+            raise HTTPException(status_code=400, detail="Language code must be 2 characters")
+        if author is not None and not author.strip():
+            raise HTTPException(status_code=400, detail="Author name is required")
+        if direction is not None and direction not in ("ltr", "rtl"):
+            raise HTTPException(status_code=400, detail="Direction must be 'ltr' or 'rtl'")
+        return await self.repo.update(detail, title, lang, author, direction, description)
+
+    async def delete(self, detail_id: int) -> None:
+        detail = await self.get_by_id(detail_id)
+        if await self.repo.has_verse_texts(detail_id):
+            raise HTTPException(
+                status_code=400, detail="Delete all verse content for this edition first"
+            )
+        await self.repo.delete(detail)
