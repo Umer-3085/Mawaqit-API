@@ -1,11 +1,13 @@
-from fastapi import APIRouter, Depends, Query, Path
+from fastapi import APIRouter, Depends, Query, Path, status
 from mawaqit.schemas.detail import (
     TranslationTafseerDetailResponse,
     TranslationTafseerDetailSimple,
     TranslationTafseerDetailList,
+    TranslationTafseerDetailCreate,
+    TranslationTafseerDetailUpdate,
 )
 from mawaqit.services.detail import TranslationTafseerDetailService
-from mawaqit.api.deps import get_translation_tafseer_details_service
+from mawaqit.api.deps import get_translation_tafseer_details_service, get_current_admin
 
 router = APIRouter(prefix="/translation-tafseer-details", tags=["Translation/Tafseer Details"])
 
@@ -70,3 +72,33 @@ async def get_by_author(
     service: TranslationTafseerDetailService = Depends(get_translation_tafseer_details_service),
 ):
     return await service.get_by_author(author, page, page_size)
+
+
+@router.post(
+    "", response_model=TranslationTafseerDetailResponse, status_code=status.HTTP_201_CREATED
+)
+async def create_detail(
+    data: TranslationTafseerDetailCreate,
+    service: TranslationTafseerDetailService = Depends(get_translation_tafseer_details_service),
+    _=Depends(get_current_admin),
+):
+    return await service.create(data.title, data.lang, data.author, data.direction, data.description)
+
+
+@router.patch("/{id}", response_model=TranslationTafseerDetailResponse)
+async def update_detail(
+    id: int,
+    data: TranslationTafseerDetailUpdate,
+    service: TranslationTafseerDetailService = Depends(get_translation_tafseer_details_service),
+    _=Depends(get_current_admin),
+):
+    return await service.update(id, data.title, data.lang, data.author, data.direction, data.description)
+
+
+@router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_detail(
+    id: int,
+    service: TranslationTafseerDetailService = Depends(get_translation_tafseer_details_service),
+    _=Depends(get_current_admin),
+):
+    await service.delete(id)
