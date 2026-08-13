@@ -95,6 +95,46 @@ async def get_current_admin_from_cookie(
     return admin
 
 
+async def get_current_admin_any(
+    request: Request,
+    credentials=Depends(oauth2_scheme),
+    service: AdminService = Depends(get_admin_service),
+) -> Admin:
+    """
+    Validate admin from either a Bearer token or the HttpOnly cookie.
+
+    Web admin sends the HttpOnly cookie automatically; external API clients
+    may send an Authorization: Bearer header. Accept either.
+    """
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+    token = None
+    if credentials is not None and credentials.credentials:
+        token = credentials.credentials
+    else:
+        token = request.cookies.get("mawaqit_admin_token")
+
+    if not token:
+        raise credentials_exception
+
+    try:
+        payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
+        username: str = payload.get("sub")
+        if username is None:
+            raise credentials_exception
+    except JWTError:
+        raise credentials_exception
+
+    admin = await service.repo.get_by_username(username)
+    if admin is None:
+        raise credentials_exception
+    return admin
+
+
 async def get_category_service(db: AsyncSession = Depends(get_db)) -> CategoryService:
     return CategoryService(CategoryRepository(db))
 
