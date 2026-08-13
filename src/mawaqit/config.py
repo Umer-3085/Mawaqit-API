@@ -41,7 +41,7 @@ class Settings(BaseSettings):
         description="JWT secret key",
     )
     algorithm: str = "HS256"
-    access_token_expire_minutes: int = 30
+    access_token_expire_minutes: int = 720
     refresh_token_expire_days: int = 7
 
     cors_origins: List[str] = Field(
