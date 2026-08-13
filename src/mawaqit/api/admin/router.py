@@ -34,14 +34,20 @@ def set_auth_cookie(response: Response, token: str) -> None:
 
 
 def clear_auth_cookie(response: Response) -> None:
-    cookie_kwargs = dict(
+    token_cookie_kwargs = dict(
         path="/",
         httponly=True,
         secure=settings.environment == "production",
         samesite="lax",
     )
-    response.delete_cookie(key=COOKIE_NAME, **cookie_kwargs)
-    response.delete_cookie(key=SESSION_COOKIE_NAME, httponly=False, **cookie_kwargs)
+    marker_cookie_kwargs = dict(
+        path="/",
+        httponly=False,
+        secure=settings.environment == "production",
+        samesite="lax",
+    )
+    response.delete_cookie(key=COOKIE_NAME, **token_cookie_kwargs)
+    response.delete_cookie(key=SESSION_COOKIE_NAME, **marker_cookie_kwargs)
 
 
 @router.post("/login", response_model=Token)
