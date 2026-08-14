@@ -7,7 +7,7 @@ from mawaqit.schemas.article_videos import (
     ArticleVideoList,
 )
 from mawaqit.services.article_videos import ArticleVideoService
-from mawaqit.api.deps import get_article_video_service, get_current_admin
+from mawaqit.api.deps import get_article_video_service, get_current_admin_any
 
 router = APIRouter(prefix="/articles-videos", tags=["Articles/Videos"])
 
@@ -39,7 +39,7 @@ async def get_article_video(
 async def create_article_video(
     data: ArticleVideoCreate,
     service: ArticleVideoService = Depends(get_article_video_service),
-    _=Depends(get_current_admin),
+    _=Depends(get_current_admin_any),
 ):
     return await service.create(
         data.title, data.category_id, data.detail, data.subcategory_id, data.link
@@ -51,7 +51,7 @@ async def update_article_video(
     id: int,
     data: ArticleVideoUpdate,
     service: ArticleVideoService = Depends(get_article_video_service),
-    _=Depends(get_current_admin),
+    _=Depends(get_current_admin_any),
 ):
     return await service.update(
         id, data.title, data.detail, data.category_id, data.subcategory_id, data.link
@@ -62,6 +62,6 @@ async def update_article_video(
 async def delete_article_video(
     id: int,
     service: ArticleVideoService = Depends(get_article_video_service),
-    _=Depends(get_current_admin),
+    _=Depends(get_current_admin_any),
 ):
     await service.delete(id)

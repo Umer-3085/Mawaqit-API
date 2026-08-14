@@ -8,29 +8,46 @@ from mawaqit.config import settings
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 COOKIE_NAME = "mawaqit_admin_token"
+SESSION_COOKIE_NAME = "mawaqit_admin_session"
 COOKIE_MAX_AGE = settings.access_token_expire_minutes * 60
 
 
 def set_auth_cookie(response: Response, token: str) -> None:
-    response.set_cookie(
-        key=COOKIE_NAME,
-        value=token,
+    cookie_kwargs = dict(
         max_age=COOKIE_MAX_AGE,
-        httponly=True,
         secure=settings.environment == "production",
         samesite="lax",
         path="/",
+    )
+    response.set_cookie(
+        key=COOKIE_NAME,
+        value=token,
+        httponly=True,
+        **cookie_kwargs,
+    )
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value="1",
+        httponly=False,
+        **cookie_kwargs,
     )
 
 
 def clear_auth_cookie(response: Response) -> None:
-    response.delete_cookie(
-        key=COOKIE_NAME,
+    token_cookie_kwargs = dict(
         path="/",
         httponly=True,
         secure=settings.environment == "production",
         samesite="lax",
     )
+    marker_cookie_kwargs = dict(
+        path="/",
+        httponly=False,
+        secure=settings.environment == "production",
+        samesite="lax",
+    )
+    response.delete_cookie(key=COOKIE_NAME, **token_cookie_kwargs)
+    response.delete_cookie(key=SESSION_COOKIE_NAME, **marker_cookie_kwargs)
 
 
 @router.post("/login", response_model=Token)

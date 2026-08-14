@@ -6,7 +6,7 @@ from mawaqit.schemas.text import (
     VerseTextBulkUpsert,
 )
 from mawaqit.services.text import VerseTextService
-from mawaqit.api.deps import get_verse_texts_service, get_current_admin
+from mawaqit.api.deps import get_verse_texts_service, get_current_admin_any
 
 router = APIRouter(prefix="/verse-texts", tags=["Verse Texts"])
 
@@ -90,7 +90,7 @@ async def get_verse_texts_by_lang(
 async def bulk_upsert_verse_texts(
     data: VerseTextBulkUpsert,
     service: VerseTextService = Depends(get_verse_texts_service),
-    _=Depends(get_current_admin),
+    _=Depends(get_current_admin_any),
 ):
     return await service.bulk_upsert(data)
 
@@ -102,7 +102,7 @@ async def upsert_verse_text(
     detail_id: int,
     data: VerseTextUpsert,
     service: VerseTextService = Depends(get_verse_texts_service),
-    _=Depends(get_current_admin),
+    _=Depends(get_current_admin_any),
 ):
     return await service.upsert(surah_number, verse_number, detail_id, data)
 

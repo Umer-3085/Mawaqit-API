@@ -6,7 +6,7 @@ from mawaqit.schemas.subcategory import (
     SubCategoryList,
 )
 from mawaqit.services.subcategory import SubCategoryService
-from mawaqit.api.deps import get_subcategory_service, get_current_admin
+from mawaqit.api.deps import get_subcategory_service, get_current_admin_any
 
 router = APIRouter(prefix="/subcategories", tags=["SubCategories"])
 
@@ -36,7 +36,7 @@ async def get_subcategory(
 async def create_subcategory(
     data: SubCategoryCreate,
     service: SubCategoryService = Depends(get_subcategory_service),
-    _=Depends(get_current_admin),
+    _=Depends(get_current_admin_any),
 ):
     return await service.create(data.title, data.category_id, data.description)
 
@@ -46,7 +46,7 @@ async def update_subcategory(
     subcategory_id: int,
     data: SubCategoryUpdate,
     service: SubCategoryService = Depends(get_subcategory_service),
-    _=Depends(get_current_admin),
+    _=Depends(get_current_admin_any),
 ):
     return await service.update(subcategory_id, data.title, data.category_id, data.description)
 
@@ -55,6 +55,6 @@ async def update_subcategory(
 async def delete_subcategory(
     subcategory_id: int,
     service: SubCategoryService = Depends(get_subcategory_service),
-    _=Depends(get_current_admin),
+    _=Depends(get_current_admin_any),
 ):
     await service.delete(subcategory_id)

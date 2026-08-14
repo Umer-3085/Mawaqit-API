@@ -7,7 +7,7 @@ from mawaqit.schemas.detail import (
     TranslationTafseerDetailUpdate,
 )
 from mawaqit.services.detail import TranslationTafseerDetailService
-from mawaqit.api.deps import get_translation_tafseer_details_service, get_current_admin
+from mawaqit.api.deps import get_translation_tafseer_details_service, get_current_admin_any
 
 router = APIRouter(prefix="/translation-tafseer-details", tags=["Translation/Tafseer Details"])
 
@@ -80,7 +80,7 @@ async def get_by_author(
 async def create_detail(
     data: TranslationTafseerDetailCreate,
     service: TranslationTafseerDetailService = Depends(get_translation_tafseer_details_service),
-    _=Depends(get_current_admin),
+    _=Depends(get_current_admin_any),
 ):
     return await service.create(data.title, data.lang, data.author, data.direction, data.description)
 
@@ -90,7 +90,7 @@ async def update_detail(
     id: int,
     data: TranslationTafseerDetailUpdate,
     service: TranslationTafseerDetailService = Depends(get_translation_tafseer_details_service),
-    _=Depends(get_current_admin),
+    _=Depends(get_current_admin_any),
 ):
     return await service.update(id, data.title, data.lang, data.author, data.direction, data.description)
 
@@ -99,6 +99,6 @@ async def update_detail(
 async def delete_detail(
     id: int,
     service: TranslationTafseerDetailService = Depends(get_translation_tafseer_details_service),
-    _=Depends(get_current_admin),
+    _=Depends(get_current_admin_any),
 ):
     await service.delete(id)
