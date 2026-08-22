@@ -1,3 +1,458 @@
+# Mawaqit API
+
+**Mawaqit** (مواقيت) — *Islamic Prayer Times & Quran Backend API*
+
+A FastAPI-based REST API providing accurate prayer times (via embedded `adhanpy`), Quran data (114 surahs, 6,236 verses, 36 translation/tafseer editions), and an Islamic content library. Built with async Python, SQLAlchemy 2.0, MySQL, and JWT authentication.
+
+![FastAPI](https://img.shields.io/badge/FastAPI-0.110-009688?logo=fastapi)
+![Python](https://img.shields.io/badge/Python-3.9+-3776AB?logo=python)
+![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00?logo=sqlalchemy)
+![License](https://img.shields.io/badge/License-MIT-green)
+
+> **Note**: This project embeds [`adhanpy`](https://github.com/alphahm/adhanpy) as its prayer calculation engine. The original adhanpy README follows below.
+
+---
+
+# Mawaqit API — Documentation
+
+## Tech Stack
+
+| Category | Technology | Version |
+|----------|------------|---------|
+| Framework | [FastAPI](https://fastapi.tiangolo.com) | 0.110+ (async) |
+| Language | [Python](https://python.org) | 3.9+ |
+| Database | [MySQL](https://mysql.com) | 8.0 (aiomysql) |
+| ORM | [SQLAlchemy](https://sqlalchemy.org) | 2.0 (async) |
+| Migrations | [Alembic](https://alembic.sqlalchemy.org) | 1.13 |
+| Validation | [Pydantic](https://docs.pydantic.dev) | v2 |
+| Settings | [pydantic-settings](https://github.com/pydantic/pydantic-settings) | 2.3 |
+| Auth | [python-jose](https://github.com/mpdavis/python-jose) + [passlib](https://passlib.readthedocs.io) | JWT (HS256), bcrypt |
+| Prayer Engine | [adhanpy](https://github.com/alphahm/adhanpy) | embedded (no external API) |
+| External API | [httpx](https://www.python-httpx.org) | 0.27 (alquran.cloud) |
+| Cache/Queue | [Redis](https://redis.io) | optional |
+| Server | [uvicorn](https://www.uvicorn.org) | 0.29 |
+| Dev Tools | pytest, ruff, black, mypy | — |
+
+---
+
+## Features by Module
+
+| Module | Endpoints | Auth | Description |
+|--------|-----------|------|-------------|
+| **Admin** | `/api/admin/*` | ✅ JWT | Login, credential rotation |
+| **Categories** | `/api/categories` | ✅/❌ | CRUD (create/update/delete require auth) |
+| **Subcategories** | `/api/subcategories` | ✅/❌ | CRUD, filtered by category |
+| **Articles/Videos** | `/api/articles-videos` | ✅/❌ | Auto-detects type by `link` field |
+| **Surahs** | `/api/surahs` | ❌ | 114 surahs, paginated, filterable |
+| **Verses** | `/api/verses` | ❌ | 6,236 verses, filter by surah/juz/page/sajda |
+| **Details** | `/api/details` | ❌ | 36 translation/tafseer editions metadata |
+| **Verse Texts** | `/api/texts` | ❌ | Verse translations & tafseer content |
+| **Prayer Times** | `/api/prayer-times*` | ❌ | Runtime calculation via adhanpy |
+
+---
+
+## Project Structure
+
+```
+mawaqit-api/
+├── src/
+│   ├── mawaqit/
+│   │   ├── main.py                 # FastAPI app entry point
+│   │   ├── config.py               # Pydantic Settings (env-driven)
+│   │   ├── database.py             # Async SQLAlchemy engine/session
+│   │   ├── models/                 # SQLAlchemy 2.0 models
+│   │   │   ├── admin.py
+│   │   │   ├── category.py
+│   │   │   ├── subcategory.py
+│   │   │   ├── article_videos.py
+│   │   │   ├── surah.py
+│   │   │   ├── verse.py
+│   │   │   ├── detail.py
+│   │   │   └── text.py
+│   │   ├── repositories/           # Data access layer
+│   │   │   ├── admin.py
+│   │   │   ├── category.py
+│   │   │   ├── subcategory.py
+│   │   │   ├── article_videos.py
+│   │   │   ├── surah.py
+│   │   │   ├── verse.py
+│   │   │   ├── detail.py
+│   │   │   └── text.py
+│   │   ├── services/               # Business logic
+│   │   │   ├── admin.py
+│   │   │   ├── category.py
+│   │   │   ├── subcategory.py
+│   │   │   ├── article_videos.py
+│   │   │   ├── surah.py
+│   │   │   ├── verse.py
+│   │   │   ├── detail.py
+│   │   │   ├── text.py
+│   │   │   └── prayer_times.py
+│   │   ├── schemas/                # Pydantic v2 request/response
+│   │   │   ├── admin.py
+│   │   │   ├── category.py
+│   │   │   ├── subcategory.py
+│   │   │   ├── article_videos.py
+│   │   │   ├── surah.py
+│   │   │   ├── verse.py
+│   │   │   ├── detail.py
+│   │   │   ├── text.py
+│   │   │   └── prayer_times.py
+│   │   ├── api/                    # FastAPI routers
+│   │   │   ├── admin/
+│   │   │   │   ├── router.py
+│   │   │   │   └── main.py
+│   │   │   ├── category/
+│   │   │   ├── subcategory/
+│   │   │   ├── article_videos/
+│   │   │   ├── surah/
+│   │   │   ├── verse/
+│   │   │   ├── detail/
+│   │   │   ├── text/
+│   │   │   └── prayer_times/
+│   │   ├── deps.py                 # Dependency injection
+│   │   ├── exceptions.py           # Custom exceptions
+│   │   └── middleware.py           # Custom middleware
+│   ├── adhanpy/                    # Embedded prayer calculation engine
+│   │   ├── PrayerTimes.py
+│   │   ├── astronomy/
+│   │   ├── calculation/
+│   │   ├── data/
+│   │   └── util/
+│   └── example/
+│       └── main.py
+├── tests/                          # pytest (coverage configured)
+│   ├── astronomy/
+│   ├── calculation/
+│   └── util/
+├── scripts/                        # Seeder scripts
+│   ├── create_admin.py
+│   ├── create_category.py
+│   ├── create_sub_category.py
+│   └── create_article_videos.py
+├── docs/                           # Additional docs
+│   ├── apis.md
+│   ├── Backend_Functionality.md
+│   ├── nafl_calculations.md
+│   └── schema.sql
+├── .env.example
+├── pyproject.toml
+├── requirements.txt
+├── setup.py
+├── CHANGES.md
+└── README.md
+```
+
+---
+
+## Getting Started
+
+### Prerequisites
+- **Python** 3.9+
+- **MySQL** 8.0+ (running and accessible)
+- **Redis** (optional, for caching)
+- **tzdata** package (required on Windows for IANA timezones)
+  - `pip install tzdata` or system package manager
+
+### Environment Setup
+```bash
+cp .env.example .env
+# Edit .env with your database URL, secret key, etc.
+```
+
+### Installation
+```bash
+# Create virtual environment
+python3 -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
+
+# Install dependencies
+pip install --upgrade pip
+pip install -e .[dev]   # Installs package in editable mode + dev deps
+```
+
+### Database
+```bash
+# Run migrations (if using Alembic)
+alembic upgrade head
+
+# Or let FastAPI auto-create tables on startup (development)
+# See database.py init_db()
+```
+
+### Run Server
+```bash
+# Development (auto-reload)
+uvicorn src.mawaqit.main:app --reload --host 0.0.0.0 --port 8000
+
+# Production
+uvicorn src.mawaqit.main:app --host 0.0.0.0 --port 8000 --workers 4
+```
+
+### API Documentation
+- **Swagger UI**: http://localhost:8000/docs
+- **ReDoc**: http://localhost:8000/redoc
+
+---
+
+## Prayer Times API (Runtime Calculation)
+
+The prayer times are calculated **on-demand** using the embedded `adhanpy` library — no external API calls.
+
+### Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/prayer-times/today` | Today's prayer times |
+| `GET` | `/api/prayer-times` | Specific date (defaults to today) |
+| `GET` | `/api/prayer-times/range` | Date range (max 30 days) |
+| `GET` | `/api/prayer-times/methods` | List 11 calculation methods |
+
+### Parameters
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `lat` | float | ✅ | — | Latitude (-90 to 90) |
+| `lng` | float | ✅ | — | Longitude (-180 to 180) |
+| `timezone` | string | ✅ | — | IANA timezone (e.g., `Asia/Karachi`) |
+| `date` | date | ❌ | today | Specific date (YYYY-MM-DD) |
+| `start_date` / `end_date` | date | ✅ (range) | — | Date range bounds |
+| `calculation_method` | string | ❌ | `MUSLIM_WORLD_LEAGUE` | See methods below |
+| `madhab` | string | ❌ | `SHAFI` | `SHAFI` or `HANAFI` |
+| `high_latitude_rule` | string | ❌ | `MIDDLE_OF_THE_NIGHT` | See rules below |
+| `nafl_method` | string | ❌ | `QUARTER_DAY` | Nafl calculation method |
+| `*_adj` (fajr_adj, etc.) | int | ❌ | 0 | Per-prayer minute offsets (±60) |
+
+### Calculation Methods (11)
+`MUSLIM_WORLD_LEAGUE`, `EGYPTIAN`, `KARACHI`, `UMM_AL_QURA`, `DUBAI`, `MOON_SIGHTING_COMMITTEE`, `NORTH_AMERICA`, `KUWAIT`, `QATAR`, `SINGAPORE`, `UOIF`
+
+### Madhabs (2)
+`SHAFI` (standard), `HANAFI` (later Asr)
+
+### High Latitude Rules (3)
+`MIDDLE_OF_THE_NIGHT`, `SEVENTH_OF_THE_NIGHT`, `TWILIGHT_ANGLE`
+
+### Example Request
+```bash
+curl "http://localhost:8000/api/prayer-times/today?lat=24.8607&lng=67.0011&timezone=Asia/Karachi&calculation_method=KARACHI&madhab=HANAFI"
+```
+
+---
+
+## Quran & Library API
+
+### Surahs (114 records, read-only)
+```
+GET /api/surahs              # Paginated, filter: revelation_type, search
+GET /api/surahs/all          # Lightweight list of all 114
+GET /api/surahs/{number}     # By number (1-114)
+GET /api/surahs/by-revelation/{type}  # Meccan/Medinan
+GET /api/surahs/search?q=    # Search by name
+```
+
+### Verses (6,236 records, read-only)
+```
+GET /api/verses                    # Paginated, filter: surah, juz, page, sajda
+GET /api/verses/global/{number}    # By global verse number (1-6236)
+GET /api/verses/surah/{surah}      # All verses of a surah
+GET /api/verses/surah/{surah}/ayah/{ayah}  # Specific verse
+GET /api/verses/juz/{juz}          # Verses by juz (1-30)
+GET /api/verses/page/{page}        # Verses by page (1-604)
+GET /api/verses/sajda              # Sajda verses only
+```
+
+### Translation/Tafseer Details (36 records)
+```
+GET /api/details                 # Paginated (filter: language, direction, author, type)
+GET /api/details/all             # All 36 records
+GET /api/details/{id}            # By ID
+GET /api/details/language/{lang} # By language
+GET /api/details/direction/{dir} # ltr/rtl
+GET /api/details/author/{author} # By author
+```
+- **IDs 1-32**: Translations
+- **IDs 33-38**: Tafseers
+
+### Verse Texts (Full coverage)
+```
+GET /api/texts                                    # Paginated (filter: surah, ayah, detail_id, language)
+GET /api/texts/surah/{surah}                      # All texts for a surah
+GET /api/texts/surah/{surah}/ayah/{ayah}          # All translations/tafseers for a verse
+GET /api/texts/detail/{detail_id}                 # All verses for a translation/tafseer
+GET /api/texts/language/{lang}                    # By language
+GET /api/texts/surah/{surah}/ayah/{ayah}/detail/{detail_id}  # Specific verse + translation
+```
+
+### Categories & Subcategories
+```
+GET    /api/categories              # List (paginated)
+GET    /api/categories/{id}         # Single
+POST   /api/categories              # Create (auth)
+PUT    /api/categories/{id}         # Update (auth)
+DELETE /api/categories/{id}         # Delete (auth, guarded)
+
+GET    /api/subcategories                    # List (filter: category_id)
+GET    /api/subcategories/{id}               # Single
+POST   /api/subcategories                    # Create (auth, validates category_id)
+PUT    /api/subcategories/{id}               # Update (auth)
+DELETE /api/subcategories/{id}               # Delete (auth, guarded)
+```
+
+### Articles & Videos
+```
+GET    /api/articles-videos                           # List (filter: category, subcategory, type)
+GET    /api/articles-videos/category/{id}             # By category
+GET    /api/articles-videos/subcategory/{id}          # By subcategory
+GET    /api/articles-videos/video/category/{id}       # Videos by category
+GET    /api/articles-videos/article/category/{id}     # Articles by category
+GET    /api/articles-videos/video/subcategory/{id}    # Videos by subcategory
+GET    /api/articles-videos/article/subcategory/{id}  # Articles by subcategory
+POST   /api/articles-videos                           # Create (auth, auto-detects type)
+PUT    /api/articles-videos/{id}                      # Update (auth)
+DELETE /api/articles-videos/{id}                      # Delete (auth)
+```
+- **Type detection**: `link` present → video, `link` null → article
+
+---
+
+## Architecture & Data Flow
+
+```
+Request → Router (API) → Service → Repository → Model → Database
+                ↓              ↓
+           Schemas       Depends (DI)
+```
+
+### Layered Architecture
+- **Routers** (`api/`) — HTTP handling, validation, response serialization
+- **Services** (`services/`) — Business logic, orchestration, external API calls
+- **Repositories** (`repositories/`) — Data access, SQLAlchemy queries
+- **Models** (`models/`) — SQLAlchemy 2.0 ORM models
+- **Schemas** (`schemas/`) — Pydantic v2 request/response validation
+
+### Dependency Injection
+```python
+# deps.py
+async def get_db() -> AsyncGenerator[AsyncSession, None]: ...
+def get_prayer_times_service() -> PrayerTimesService: ...
+def get_current_admin() -> Admin: ...  # JWT verification
+```
+
+### Async Database
+- **SQLAlchemy 2.0** async engine + session
+- **aiomysql** driver for MySQL
+- Connection pooling via `database_pool_size` / `max_overflow`
+
+---
+
+## Testing, Linting & Dev Tools
+
+### Test Structure
+```
+tests/
+├── astronomy/           # SolarTime, CalendricalHelper, Astronomical
+├── calculation/         # Twilight, CalculationParameters, Methods
+├── util/                # TimeComponents, FloatUtil, CalendarUtil
+└── test_PrayerTimes.py  # Integration tests
+```
+
+### Commands
+```bash
+# Run all tests with coverage
+pytest
+
+# Run specific module
+pytest tests/astronomy/
+pytest tests/calculation/
+
+# Linting
+ruff check src/
+ruff check tests/
+
+# Formatting
+black src/ tests/
+
+# Type checking
+mypy src/
+```
+
+### pytest Configuration (pyproject.toml)
+```toml
+[tool.pytest.ini_options]
+addopts = "--cov=mawaqit --cov=adhanpy"
+testpaths = ["tests", "src/adhanpy/tests"]
+```
+
+---
+
+## Deployment
+
+### Production Server
+```bash
+# With uvicorn workers
+uvicorn src.mawaqit.main:app \
+  --host 0.0.0.0 \
+  --port 8000 \
+  --workers 4 \
+  --proxy-headers \
+  --forwarded-allow-ips="*"
+```
+
+### Required Environment Variables
+| Variable | Description |
+|----------|-------------|
+| `DATABASE_URL` | Async MySQL connection string |
+| `SECRET_KEY` | JWT secret (min 32 chars) |
+| `CORS_ORIGINS` | Allowed origins (e.g., `["https://mawaqit.com"]`) |
+| `QURAN_API_BASE_URL` | alquran.cloud base URL |
+| `LOG_LEVEL` | `INFO` / `DEBUG` |
+
+### Database Migrations
+```bash
+alembic revision --autogenerate -m "description"
+alembic upgrade head
+```
+
+---
+
+## Seeder Scripts
+
+Located in `scripts/` — run after DB is ready:
+```bash
+# Create admin user
+python scripts/create_admin.py
+
+# Seed categories (Quran, Hadith, Fiqh, etc.)
+python scripts/create_category.py
+
+# Seed subcategories (Tafseer, Translation, Sahih Bukhari, etc.)
+python scripts/create_sub_category.py
+
+# Seed articles/videos
+python scripts/create_article_videos.py
+```
+
+Quran data (surahs, verses, translations, tafseers) is pre-populated via the `quran_seeder/` directory.
+
+---
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feat/your-feature`
+3. Follow conventional commits: `feat:`, `fix:`, `chore:`, `docs:`
+4. Run tests and linting: `pytest && ruff check src/ && mypy src/`
+5. Open a Pull Request
+
+---
+
+## License
+
+MIT License — see [LICENSE](LICENSE) for details.
+
+---
+
 # adhanpy
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
