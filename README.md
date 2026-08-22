@@ -559,6 +559,64 @@ Default: `QUARTER_DAY` for Duha, calculated proportionally.
 
 ---
 
+## Configuration Reference
+
+All settings in `src/mawaqit/config.py` (Pydantic Settings, loaded from `.env`):
+
+| Setting | Env Var | Default | Description |
+|---------|---------|---------|-------------|
+| `app_name` | — | `Mawaqit API` | Application name |
+| `app_version` | — | `0.1.0` | Version |
+| `debug` | — | `False` | Debug mode |
+| `environment` | — | `development` | Environment name |
+| `host` | — | `0.0.0.0` | Bind address |
+| `port` | — | `8000` | Port |
+| `reload` | — | `False` | Auto-reload (dev) |
+| `database_url` | `DATABASE_URL` | `mysql+aiomysql://root:password@localhost:3306/mawaqit` | Async MySQL DSN |
+| `database_pool_size` | — | `10` | Connection pool size |
+| `database_max_overflow` | — | `20` | Pool overflow |
+| `database_echo` | — | `False` | Log SQL queries |
+| `redis_url` | `REDIS_URL` | `redis://localhost:6379/0` | Redis connection |
+| `secret_key` | `SECRET_KEY` | *required* | JWT secret (min 32 chars) |
+| `algorithm` | — | `HS256` | JWT algorithm |
+| `access_token_expire_minutes` | — | `720` | Access token TTL |
+| `refresh_token_expire_days` | — | `7` | Refresh token TTL |
+| `cors_origins` | `CORS_ORIGINS` | `["http://localhost:3000", "http://localhost:5173"]` | Allowed origins |
+| `quran_api_base_url` | — | `https://api.alquran.cloud/v1` | External Quran API |
+| `quran_api_timeout` | — | `10.0` | HTTP timeout (seconds) |
+| `default_calculation_method` | — | `MOON_SIGHTING_COMMITTEE` | Default prayer method |
+| `default_madhab` | — | `SHAFI` | Default madhab |
+| `default_school` | — | `STANDARD` | Default school |
+| `log_level` | `LOG_LEVEL` | `INFO` | Log level |
+| `log_format` | `LOG_FORMAT` | `json` | Log format |
+
+---
+
+## Troubleshooting
+
+### Common Issues
+
+| Issue | Cause | Fix |
+|-------|-------|-----|
+| `ModuleNotFoundError: tzdata` | Windows missing IANA tz database | `pip install tzdata` + restart server |
+| `Connection refused` to MySQL | DB not running / wrong credentials | Check `DATABASE_URL`, ensure MySQL is up |
+| `JWT decode error` | Token expired / wrong secret | Re-login, verify `SECRET_KEY` matches |
+| `CORS error` in browser | Origin not in `CORS_ORIGINS` | Add frontend URL to `.env` |
+| `422 Validation Error` on prayer times | Missing required params (`lat`, `lng`, `timezone`) | Provide all required query params |
+| `adhanpy` returns wrong times | Wrong calculation method / timezone | Verify method, madhab, IANA timezone |
+
+### Debug Mode
+```bash
+# Enable debug logging
+LOG_LEVEL=DEBUG uvicorn src.mawaqit.main:app --reload
+
+# Or set in .env
+LOG_LEVEL=DEBUG
+LOG_FORMAT=console  # Human-readable
+```
+
+---
+
 # adhanpy
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
