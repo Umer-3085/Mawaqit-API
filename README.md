@@ -815,6 +815,32 @@ git push origin feat/your-feature
 
 ---
 
+## Support & Community
+
+- **Issues**: [GitHub Issues](https://github.com/your-org/mawaqit-api/issues) — bug reports, feature requests
+- **Discussions**: [GitHub Discussions](https://github.com/your-org/mawaqit-api/discussions) — questions, ideas
+- **Security**: Report vulnerabilities privately via email (see SECURITY.md)
+
+---
+
+## License Detail
+
+This project is licensed under the **MIT License** — see [LICENSE](LICENSE) for full text.
+
+### Third-Party Licenses
+| Component | License | Source |
+|-----------|---------|--------|
+| FastAPI | MIT | https://github.com/tiangolo/fastapi |
+| SQLAlchemy | MIT | https://github.com/sqlalchemy/sqlalchemy |
+| Pydantic | MIT | https://github.com/pydantic/pydantic |
+| adhanpy (embedded) | MIT | https://github.com/alphahm/adhanpy |
+| alquran.cloud data | Free for non-commercial | https://alquran.cloud/api |
+| MySQL Connector | GPL-2.0 | https://dev.mysql.com/downloads/connector/python/ |
+
+> **Note**: The embedded `adhanpy` library is MIT licensed. The original adhanpy README follows below with its own license and acknowledgments.
+
+---
+
 # adhanpy
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
