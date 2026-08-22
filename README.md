@@ -617,6 +617,98 @@ LOG_FORMAT=console  # Human-readable
 
 ---
 
+## Docker
+
+### Dockerfile
+```dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# System deps for mysqlclient, tzdata
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc default-libmysqlclient-dev tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY pyproject.toml requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY src/ ./src/
+COPY scripts/ ./scripts/
+COPY alembic.ini ./
+COPY alembic/ ./alembic/
+
+EXPOSE 8000
+
+CMD ["uvicorn", "src.mawaqit.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "4"]
+```
+
+### Docker Compose (Development)
+```yaml
+version: '3.8'
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=mysql+aiomysql://root:password@db:3306/mawaqit
+      - SECRET_KEY=your-secret-key-min-32-chars
+      - CORS_ORIGINS=["http://localhost:3000"]
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - db
+      - redis
+    volumes:
+      - ./src:/app/src  # Live reload
+
+  db:
+    image: mysql:8.0
+    environment:
+      - MYSQL_ROOT_PASSWORD=password
+      - MYSQL_DATABASE=mawaqit
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  mysql_data:
+```
+
+### Build & Run
+```bash
+docker compose up --build
+```
+
+---
+
+## External Dependencies
+
+| Dependency | Purpose | Version | License |
+|------------|---------|---------|---------|
+| **adhanpy** | Prayer time calculation (embedded) | — | MIT |
+| **alquran.cloud** | Quran text/translations source | v1 | Free |
+| **MySQL** | Primary database | 8.0 | GPL |
+| **Redis** | Optional caching | 7+ | BSD-3 |
+| **Python** | Runtime | 3.9+ | PSF |
+
+### adhanpy Internals
+The embedded `adhanpy` (in `src/adhanpy/`) is a pure-Python port of the Batoul Apps prayer calculation library. It uses:
+- **Astronomical calculations** — Solar coordinates, equation of time, declination
+- **Twilight angles** — Fajr/Isha angles per calculation method
+- **High-latitude adjustments** — Three standard rules
+- **Madhab differences** — Shafi vs Hanafi Asr calculation
+
+No external API calls for prayer times — all computed locally.
+
+---
+
 # adhanpy
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
