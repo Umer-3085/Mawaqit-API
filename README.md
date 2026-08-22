@@ -453,6 +453,71 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 ---
 
+## Changelog
+
+See [CHANGES.md](CHANGES.md) for version history of the embedded `adhanpy` library.
+
+### Mawaqit API Versions
+| Version | Date | Notes |
+|---------|------|-------|
+| 0.1.0 | 2024 | Initial release — prayer times, Quran, library, admin |
+
+---
+
+## API Versioning Strategy
+
+- **URL versioning**: All endpoints prefixed with `/api` (current v1)
+- **Future versions**: Will use `/api/v2/`, `/api/v3/`
+- **Backward compatibility**: Non-breaking changes only within same major version
+- **Deprecation policy**: 3-month notice before removing endpoints
+
+---
+
+## Data Status
+
+| Entity | Count | Source |
+|--------|-------|--------|
+| Surahs | 114 | Pre-populated (quran_seeder) |
+| Verses | 6,236 | Pre-populated (quran_seeder) |
+| Translation/Tafseer Details | 36 | Pre-populated (IDs 1-32: translations, 33-38: tafseers) |
+| Verse Texts | Full coverage | Seeded via alquran.cloud |
+| Categories | Extensible | Admin-managed |
+| Subcategories | Extensible | Admin-managed |
+| Articles/Videos | Extensible | Admin-managed |
+| Admins | Manual/seeder | `scripts/create_admin.py` |
+
+---
+
+## Security Considerations
+
+- **JWT Authentication** — HS256, 12-hour access tokens, 7-day refresh tokens
+- **Password Hashing** — bcrypt via passlib
+- **CORS** — Configured via `CORS_ORIGINS` (restrict in production)
+- **SQL Injection** — Prevented by SQLAlchemy ORM parameterization
+- **Input Validation** — Pydantic v2 on all request bodies/query params
+- **Rate Limiting** — Recommended via reverse proxy (nginx) or middleware
+
+---
+
+## Performance
+
+- **Async throughout** — FastAPI + SQLAlchemy 2.0 async + aiomysql
+- **Connection Pooling** — Configurable pool size (default 10) + overflow (20)
+- **Prayer Times** — Pure Python calculation (adhanpy), no external latency
+- **Quran Data** — Static, served directly from DB (no external API at runtime)
+- **Caching** — Redis optional for frequent queries (categories, surah list)
+
+---
+
+## Monitoring & Logging
+
+- **Structured Logging** — JSON format via `LOG_FORMAT=json`
+- **Log Levels** — Configurable via `LOG_LEVEL` (DEBUG, INFO, WARNING, ERROR)
+- **Request Logging** — Middleware logs method, path, status, latency
+- **Error Tracking** — Custom exceptions with structured error responses
+
+---
+
 # adhanpy
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
