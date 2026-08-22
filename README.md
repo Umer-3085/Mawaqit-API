@@ -753,6 +753,68 @@ A: Currently implements 11 Sunni methods. Jafari/Ithna Ashari can be added via c
 
 ---
 
+## Contributing Guidelines
+
+### Code Style
+- **Formatter**: `black` (line length 100)
+- **Linter**: `ruff` (with I, UP, C4, C90 extensions)
+- **Type Checker**: `mypy` (strict, Python 3.9)
+- **Imports**: Sorted by ruff (std lib → third party → local)
+
+### Commit Convention
+Follow [Conventional Commits](https://www.conventionalcommits.org):
+```
+feat: add new endpoint for verse search
+fix: correct timezone handling in prayer times
+docs: update API documentation
+refactor: extract repository base class
+test: add unit tests for calculation parameters
+chore: update dependencies
+```
+
+### Pull Request Process
+1. Ensure all checks pass: `pytest && ruff check src/ && mypy src/`
+2. Update relevant documentation
+3. Add tests for new functionality
+4. Reference related issues in PR description
+5. Request review from maintainers
+
+### Development Workflow
+```bash
+# 1. Create feature branch
+git checkout -b feat/your-feature
+
+# 2. Make changes, run tests frequently
+pytest tests/ -xvs
+
+# 3. Format and lint before commit
+black src/ tests/
+ruff check src/ tests/ --fix
+mypy src/
+
+# 4. Commit with conventional message
+git commit -m "feat: add your feature"
+
+# 5. Push and open PR
+git push origin feat/your-feature
+```
+
+### Adding New Endpoints
+1. Define Pydantic schemas in `schemas/`
+2. Add repository methods in `repositories/`
+3. Implement business logic in `services/`
+4. Create router in `api/` with proper tags
+5. Register router in `api/main.py`
+6. Add tests in `tests/`
+
+### Adding Prayer Calculation Features
+1. Modify `src/adhanpy/calculation/` for new methods/parameters
+2. Update `src/adhanpy/PrayerTimes.py` if needed
+3. Add tests in `tests/calculation/`
+4. Expose via `services/prayer_times.py` and `api/prayer_times/router.py`
+
+---
+
 # adhanpy
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
