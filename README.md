@@ -883,6 +883,52 @@ This project is licensed under the **MIT License** — see [LICENSE](LICENSE) fo
 
 ---
 
+## Quick Reference
+
+### Base URL
+```
+http://localhost:8000/api
+```
+
+### Auth Headers
+```
+Authorization: Bearer <access_token>
+Content-Type: application/json
+```
+
+### Core Endpoints Cheatsheet
+
+| Module | GET List | GET Single | POST | PUT | DELETE |
+|--------|----------|------------|------|-----|--------|
+| Admin | — | — | `/admin/login` | `/admin/change-credentials` | — |
+| Categories | `/categories` | `/categories/{id}` | `/categories` | `/categories/{id}` | `/categories/{id}` |
+| Subcategories | `/subcategories` | `/subcategories/{id}` | `/subcategories` | `/subcategories/{id}` | `/subcategories/{id}` |
+| Articles/Videos | `/articles-videos` | `/articles-videos/{id}` | `/articles-videos` | `/articles-videos/{id}` | `/articles-videos/{id}` |
+| Surahs | `/surahs` | `/surahs/{number}` | — | — | — |
+| Verses | `/verses` | `/verses/surah/{s}/ayah/{a}` | — | — | — |
+| Details | `/details` | `/details/{id}` | — | — | — |
+| Texts | `/texts` | `/texts/surah/{s}/ayah/{a}` | — | — | — |
+| Prayer Times | `/prayer-times/today`, `/prayer-times`, `/prayer-times/range` | — | — | — | — |
+
+### Required Query Params (Prayer Times)
+```
+lat=24.8607&lng=67.0011&timezone=Asia/Karachi
+```
+
+### Common Filters
+| Parameter | Applies To | Example |
+|-----------|------------|---------|
+| `category_id` | subcategories, articles-videos | `?category_id=1` |
+| `subcategory_id` | articles-videos | `?subcategory_id=2` |
+| `type` | articles-videos | `?type=article` or `?type=video` |
+| `revelation_type` | surahs | `?revelation_type=meccan` |
+| `juz` | verses | `?juz=1` |
+| `page` | verses | `?page=1` |
+| `language` | details, texts | `?language=en` |
+| `detail_id` | texts | `?detail_id=1` |
+
+---
+
 # adhanpy
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
