@@ -518,6 +518,47 @@ See [CHANGES.md](CHANGES.md) for version history of the embedded `adhanpy` libra
 
 ---
 
+## Migration Notes
+
+### From adhanpy Standalone
+If you previously used `adhanpy` directly:
+```python
+# Old (adhanpy only)
+from adhanpy import PrayerTimes, CalculationMethod
+prayer_times = PrayerTimes(coords, date, CalculationMethod.MUSLIM_WORLD_LEAGUE)
+
+# New (via Mawaqit API)
+import httpx
+resp = httpx.get("http://localhost:8000/api/prayer-times/today", params={
+    "lat": coords.latitude,
+    "lng": coords.longitude,
+    "timezone": "Asia/Karachi",
+    "calculation_method": "MUSLIM_WORLD_LEAGUE"
+})
+data = resp.json()
+```
+
+### Database Migrations
+- Run `alembic upgrade head` on deploy
+- Never edit migration files after applying
+- Use `alembic revision --autogenerate` for schema changes
+
+---
+
+## Nafl Calculations Reference
+
+See [docs/nafl_calculations.md](docs/nafl_calculations.md) for detailed formulas.
+
+| Nafl Prayer | Method Options | Description |
+|-------------|----------------|-------------|
+| **Ishraq** | Fixed 15-20 min after sunrise | Post-sunrise voluntary |
+| **Duha** | `QUARTER_DAY`, `HALF_DAY`, `SOLAR_ANGLE_DUHA` | Mid-morning |
+| **Tahajjud** | `QUARTER_NIGHT`, `THIRD_NIGHT`, `HALF_NIGHT` | Last third of night |
+
+Default: `QUARTER_DAY` for Duha, calculated proportionally.
+
+---
+
 # adhanpy
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
