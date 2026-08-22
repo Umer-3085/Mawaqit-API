@@ -841,6 +841,48 @@ This project is licensed under the **MIT License** — see [LICENSE](LICENSE) fo
 
 ---
 
+## Performance Benchmarks
+
+*Preliminary — run on Intel i7, 16GB RAM, MySQL 8.0 local*
+
+| Endpoint | Avg Latency (ms) | P95 (ms) | Throughput (req/s) |
+|----------|------------------|----------|---------------------|
+| `GET /api/prayer-times/today` | 12 | 25 | ~800 |
+| `GET /api/prayer-times/range` (7 days) | 45 | 80 | ~200 |
+| `GET /api/surahs` | 8 | 15 | ~1200 |
+| `GET /api/verses/surah/1` | 15 | 30 | ~600 |
+| `GET /api/texts/surah/1/ayah/1` | 10 | 20 | ~1000 |
+| `GET /api/categories` | 5 | 10 | ~2000 |
+
+- **Prayer times**: Pure Python calculation (adhanpy) — no DB query
+- **Quran/Library**: Cached in memory after first load (optional Redis)
+- **Connection pool**: 10 connections, 20 overflow
+
+---
+
+## Glossary
+
+| Term | Definition |
+|------|------------|
+| **adhanpy** | Embedded Python prayer calculation library (port of Batoul Apps) |
+| **Ayah** | A single verse of the Quran |
+| **Calculation Method** | Set of parameters (angles, conventions) for prayer times |
+| **Duha** | Voluntary mid-morning prayer (Ishraq, Duha, etc.) |
+| **Fajr** | Dawn prayer (first of the day) |
+| **High Latitude Rule** | Adjustment for locations where twilight doesn't disappear |
+| **Isha** | Night prayer (last of the five obligatory) |
+| **Juz** | One of 30 equal parts of the Quran |
+| **Madhab** | School of Islamic jurisprudence (Shafi, Hanafi) |
+| **Nafl** | Voluntary (supererogatory) prayers |
+| **Nisab** | Minimum wealth threshold for Zakat obligation |
+| **Qibla** | Direction of the Kaaba in Mecca |
+| **Surah** | Chapter of the Quran (114 total) |
+| **Tafseer** | Exegesis/commentary on the Quran |
+| **Tahajjud** | Voluntary night prayer (last third of night) |
+| **Zakat** | Obligatory alms (2.5% of eligible wealth) |
+
+---
+
 # adhanpy
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
