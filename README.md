@@ -709,6 +709,50 @@ No external API calls for prayer times — all computed locally.
 
 ---
 
+## Roadmap
+
+### v0.2.0 (Planned)
+- [ ] Redis caching layer for frequently accessed data
+- [ ] Rate limiting middleware
+- [ ] WebSocket support for real-time prayer time updates
+- [ ] OpenAPI 3.1 spec enhancements
+
+### v0.3.0 (Planned)
+- [ ] Multi-language API responses (i18n)
+- [ ] Audio Quran integration
+- [ ] Prayer time notifications (email/push)
+- [ ] Admin dashboard API endpoints
+
+### v1.0.0 (Future)
+- [ ] Stable API contract
+- [ ] Comprehensive integration tests
+- [ ] Production deployment guides
+- [ ] Performance benchmarks
+
+---
+
+## FAQ
+
+**Q: Can I use this API without the frontend?**
+A: Yes, the API is fully standalone. Use any HTTP client.
+
+**Q: How accurate are the prayer times?**
+A: Uses `adhanpy` (port of Batoul Apps), which implements standard astronomical formulas used by major Islamic organizations worldwide.
+
+**Q: Can I add custom calculation methods?**
+A: Yes, extend `CalculationMethod` enum in `adhanpy/calculation/CalculationMethod.py` and add parameters in `MethodsParameters.py`.
+
+**Q: Is the Quran data complete?**
+A: Yes — 114 surahs, 6,236 verses, 36 translation/tafseer editions (32 translations + 6 tafseers).
+
+**Q: How do I reset the admin password?**
+A: Run `python scripts/create_admin.py` or use the `/api/admin/change-credentials` endpoint with a valid JWT.
+
+**Q: Does it support Shia calculation methods?**
+A: Currently implements 11 Sunni methods. Jafari/Ithna Ashari can be added via custom parameters.
+
+---
+
 # adhanpy
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
